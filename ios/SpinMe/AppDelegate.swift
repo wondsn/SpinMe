@@ -24,7 +24,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     window = UIWindow(frame: UIScreen.main.bounds)
 
     factory.startReactNative(
-      withModuleName: "DecideForMe",
+      withModuleName: "SpinMe",
       in: window,
       launchOptions: launchOptions
     )
@@ -44,5 +44,13 @@ class ReactNativeDelegate: RCTDefaultReactNativeFactoryDelegate {
 #else
     Bundle.main.url(forResource: "main", withExtension: "jsbundle")
 #endif
+  }
+  
+  override func bridge(_ bridge: RCTBridge, didNotFindModule moduleName: String) -> Bool {
+    // React Native Reanimated 설정
+    if moduleName == "RNReanimated" {
+      return true
+    }
+    return false
   }
 }

@@ -5,7 +5,7 @@ require Pod::Executable.execute_command('node', ['-p',
     {paths: [process.argv[1]]},
   )', __dir__]).strip
 
-platform :ios, min_ios_version_supported
+platform :ios, '15.1'
 prepare_react_native_project!
 
 linkage = ENV['USE_FRAMEWORKS']
@@ -14,22 +14,41 @@ if linkage != nil
   use_frameworks! :linkage => linkage.to_sym
 end
 
-target 'DecideForMe' do
+target 'SpinMe' do
   config = use_native_modules!
-
   use_react_native!(
     :path => config[:reactNativePath],
-    # An absolute path to your application root.
-    :app_path => "#{Pod::Config.instance.installation_root}/.."
+    # Enables Fabric, for the New Architecture.
+    # __apply_Xcode_12_5_M1_post_install_bug_fix(installer)
+    :fabric_enabled => ENV['RCT_NEW_ARCH_ENABLED'] == '1',
+    # Enables Hermes, for the New Architecture.
+    :hermes_enabled => ENV['RCT_HERMES_ENABLED'] == '1'
   )
 
+  # target 'SpinMeTests' do
+  #   inherit! :complete
+  #   # Pods for testing
+  # end
+
+  # Enables Flipper.
+  #
+  # Note that if you have use_frameworks! enabled, Flipper will not work and
+  # you should disable the next line.
+  # use_flipper!({ 'Flipper-Folly' => '2.3.0' })
   post_install do |installer|
-    # https://github.com/facebook/react-native/blob/main/packages/react-native/scripts/react_native_pods.rb#L197-L202
     react_native_post_install(
       installer,
       config[:reactNativePath],
-      :mac_catalyst_enabled => false,
-      # :ccache_enabled => true
+      :mac_catalyst_enabled => false
     )
+    # Fix for iOS 18 compatibility
+    # https://github.com/facebook/react-native/issues/45224
+    installer.generated_projects.each do |project|
+      project.targets.each do |target|
+        target.build_configurations.each do |config|
+          config.build_settings['APPLICATION_EXTENSION_API_ONLY'] = 'NO'
+        end
+      end
+    end
   end
 end
